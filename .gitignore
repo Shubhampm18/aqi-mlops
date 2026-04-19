@@ -1,0 +1,8 @@
+﻿venv/
+mlruns/
+__pycache__/
+*.pyc
+.dvc/
+data/raw/*.csv
+notebooks/
+tests/

@@ -1,0 +1,10 @@
+﻿venv/
+mlruns/
+__pycache__/
+.git/
+.gitignore
+.dvc/
+data/raw/*.csv
+notebooks/
+tests/
+*.md

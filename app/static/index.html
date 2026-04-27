@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQI Predictor – Air Quality Index</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-image: url('/static/background.jpg');
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            background-color: #F4F1EC;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            color: #1A1A1A;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            padding: 2rem;
+            border: 1px solid #E0DBD2;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #E8F5F0, #C5E8DA);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Syne', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #2D9B6F;
+            background: #E8F5EF;
+            border-radius: 20px;
+            padding: 5px 12px;
+            margin-bottom: 1.25rem;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #2D9B6F;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            color: #1A1A1A;
+            line-height: 1.2;
+            margin-bottom: 0.3rem;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #6B6560;
+            margin-bottom: 1.75rem;
+            font-weight: 300;
+        }
+
+        .field {
+            margin-bottom: 1.1rem;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #6B6560;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 0.4rem;
+        }
+
+        .field select,
+        .field input {
+            width: 100%;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            color: #1A1A1A;
+            background: #F4F1EC;
+            border: 1.5px solid #E0DBD2;
+            border-radius: 12px;
+            padding: 11px 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .field select:focus,
+        .field input:focus {
+            border-color: #2D9B6F;
+            box-shadow: 0 0 0 3px rgba(45, 155, 111, 0.12);
+            background: #fff;
+        }
+
+        .sel-wrap {
+            position: relative;
+        }
+
+        .sel-wrap select {
+            cursor: pointer;
+            padding-right: 36px;
+        }
+
+        .sel-wrap::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #6B6560;
+            pointer-events: none;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            width: 100%;
+            margin-top: 1.25rem;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            font-family: 'Syne', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #1A1A1A;
+            color: #fff;
+            transition: transform 0.15s, background 0.2s;
+            letter-spacing: 0.01em;
+        }
+
+        .btn:hover {
+            background: #2D9B6F;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result-box {
+            margin-top: 1.25rem;
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: none;
+            animation: fadeIn 0.4s ease;
+            transition: background 0.4s, color 0.4s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-box.show {
+            display: block;
+        }
+
+        .result-label {
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+
+        .aqi-number {
+            font-family: 'Syne', sans-serif;
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .aqi-category {
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        .aqi-bar-bg {
+            height: 6px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.12);
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .aqi-bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .scale {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.4rem;
+        }
+
+        .scale span {
+            font-size: 10px;
+            opacity: 0.6;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 11px;
+            color: #6B6560;
+            margin-top: 1.5rem;
+            letter-spacing: 0.02em;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="card">
+            <span class="badge">
+                <span class="badge-dot"></span>
+                Live Predictor
+            </span>
+
+            <h1>Air Quality<br>Index</h1>
+            <p class="subtitle">Estimate AQI using particulate matter data and seasonal patterns.</p>
+
+            <div class="field">
+                <label>City</label>
+                <div class="sel-wrap">
+                    <select id="city">
+                        <option value="Ahmedabad">Ahmedabad</option>
+                        <option value="Bengaluru">Bengaluru</option>
+                        <option value="Chennai">Chennai</option>
+                        <option value="Delhi" selected>Delhi</option>
+                        <option value="Hyderabad">Hyderabad</option>
+                        <option value="Jaipur">Jaipur</option>
+                        <option value="Kolkata">Kolkata</option>
+                        <option value="Lucknow">Lucknow</option>
+                        <option value="Mumbai">Mumbai</option>
+                        <option value="Pune">Pune</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="field">
+                    <label>PM2.5 µg/m³</label>
+                    <input type="number" id="pm25" value="120" placeholder="e.g. 120" step="any">
+                </div>
+                <div class="field">
+                    <label>PM10 µg/m³</label>
+                    <input type="number" id="pm10" value="150" placeholder="e.g. 150" step="any">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Month</label>
+                <div class="sel-wrap">
+                    <select id="month">
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4" selected>April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn" onclick="predictAQI()">Predict AQI</button>
+
+            <div class="result-box" id="resultBox">
+                <div class="result-label">Predicted AQI</div>
+                <div class="aqi-number" id="resNum">—</div>
+                <div class="aqi-category" id="resCat"></div>
+                <div class="aqi-bar-bg">
+                    <div class="aqi-bar-fill" id="resBar"></div>
+                </div>
+                <div class="scale">
+                    <span>0</span>
+                    <span>100</span>
+                    <span>200</span>
+                    <span>300</span>
+                    <span>400+</span>
+                </div>
+            </div>
+        </div>
+
+        <p class="footer">Powered by Lasso Regression &middot; Deployed on AWS EC2</p>
+    </div>
+
+    <script>
+        const CATEGORIES = [
+            { max: 50,       label: 'Good',        color: '#2D9B6F', bg: '#E8F5EF', text: '#1A4A32' },
+            { max: 100,      label: 'Satisfactory', color: '#8AB83A', bg: '#EFF7E0', text: '#2E4A0E' },
+            { max: 200,      label: 'Moderate',     color: '#E9A820', bg: '#FEF6E0', text: '#5A3E00' },
+            { max: 300,      label: 'Poor',         color: '#E06030', bg: '#FDF0EA', text: '#5A2010' },
+            { max: 400,      label: 'Very Poor',    color: '#C0392B', bg: '#FCECEA', text: '#5A1010' },
+            { max: Infinity, label: 'Severe',       color: '#7D1F2E', bg: '#F5E8EB', text: '#3D0A12' },
+        ];
+
+        function getCategory(aqi) {
+            return CATEGORIES.find(c => aqi <= c.max);
+        }
+
+        async function predictAQI() {
+            const pm25  = parseFloat(document.getElementById('pm25').value);
+            const pm10  = parseFloat(document.getElementById('pm10').value);
+            const month = parseInt(document.getElementById('month').value);
+
+            if (isNaN(pm25) || isNaN(pm10)) {
+                alert('Please enter valid PM2.5 and PM10 values.');
+                return;
+            }
+
+            const box    = document.getElementById('resultBox');
+            const resNum = document.getElementById('resNum');
+            const resCat = document.getElementById('resCat');
+            const resBar = document.getElementById('resBar');
+
+            box.style.background = '#F4F1EC';
+            box.style.color      = '#1A1A1A';
+            box.classList.add('show');
+            resNum.textContent   = '…';
+            resCat.textContent   = 'Calculating';
+            resBar.style.width   = '0%';
+
+            try {
+                const city = document.getElementById('city').value;
+
+                const response = await fetch('/predict', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ city, pm25, pm10, month }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const aqi = Math.round(data.aqi * 100) / 100;
+                    const cat = getCategory(aqi);
+
+                    box.style.background = cat.bg;
+                    box.style.color      = cat.text;
+
+                    resNum.textContent = aqi.toFixed(1);
+                    resCat.textContent = cat.label;
+
+                    resBar.style.background = cat.color;
+                    const pct = Math.min((aqi / 450) * 100, 100);
+                    setTimeout(() => resBar.style.width = pct + '%', 50);
+                } else {
+                    box.style.background = '#FCECEA';
+                    box.style.color      = '#7D1F2E';
+                    resNum.textContent   = 'Err';
+                    resCat.textContent   = data.detail || 'Server error';
+                }
+            } catch (err) {
+                box.style.background = '#FCECEA';
+                box.style.color      = '#7D1F2E';
+                resNum.textContent   = 'Err';
+                resCat.textContent   = 'Cannot reach server';
+            }
+        }
+    </script>
+</body>
+</html>
